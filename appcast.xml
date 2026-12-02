@@ -3,12 +3,12 @@
   <channel>
     <title>KakaoToLinear Updates</title>
     <item>
-      <title>KakaoToLinear 0.5.3</title>
-      <sparkle:version>7</sparkle:version>
-      <sparkle:shortVersionString>0.5.3</sparkle:shortVersionString>
-      <enclosure url="https://github.com/wjchoi87/KakaoToLinear/releases/download/v0.5.3/KakaoToLinear-0.5.3.zip"
-                 sparkle:edSignature="v1bajHpG/6HwbavKa3HQDkNu9OXixU6gG2M2c1Dw5kyUgSzrtTUS8X0ywlI6t/qqWxXca8+2m0NC5jR5CoNDAg=="
-                 length="5694670"
+      <title>KakaoToLinear 0.5.4</title>
+      <sparkle:version>8</sparkle:version>
+      <sparkle:shortVersionString>0.5.4</sparkle:shortVersionString>
+      <enclosure url="https://github.com/wjchoi87/KakaoToLinear/releases/download/v0.5.4/KakaoToLinear-0.5.4.zip"
+                 sparkle:edSignature="9rKHNEB9JAWbg8Npb9lgXGTvfw4X8dtVlk7mCPCyN5s97LpimcwnXY2etSZo5P3nKORhRjTo5w+kLmIRo9a1CA=="
+                 length="5702258"
                  type="application/octet-stream"/>
     </item>
   </channel>
