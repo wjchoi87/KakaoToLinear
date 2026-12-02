@@ -40,6 +40,7 @@ Room 선택 → Message 정리 → Draft 확정 → Linear 생성 → 결과
 - manual edit는 다음 단계 전에 새 draft revision으로 저장
 - 재정리는 Source + CurrentDraft + Instruction만 전달
 - attachment resolve failure는 전체 flow를 막지 않음
+- 취소(secondary): 확인 대화상자(폐기/아니오) 후 draft·원문·선택을 비우고 Room 선택으로 복귀 ("새 이슈"와 같은 reset)
 
 ### Linear Create
 
@@ -47,6 +48,7 @@ Room 선택 → Message 정리 → Draft 확정 → Linear 생성 → 결과
 - room defaults prefill
 - Team 변경 시 dependent metadata와 선택값 reset
 - duplicate prevention 설명을 생성 버튼 옆에 표시
+- 수정은 Review로 복귀(draft 유지), 취소(secondary)는 확인 대화상자 후 draft 폐기, Room 선택으로 복귀
 
 ### Result
 

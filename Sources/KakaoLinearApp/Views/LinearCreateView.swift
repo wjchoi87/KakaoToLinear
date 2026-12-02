@@ -3,7 +3,14 @@ import SwiftUI
 
 struct LinearCreateView: View {
    @ObservedObject var state: AppState
+   @State private var confirmingCancel = false
 
+   /*
+    변경 전 정책: Linear 생성 화면에서는 "수정"(Review 복귀)만 있고 draft를 폐기하는 경로가 없었다.
+    변경 후 정책: "취소" → 확인 대화상자(폐기/아니오) → 폐기 시 draft·원문·선택 메시지를 비우고 채팅방 선택으로 돌아간다(AppState.reset, Review 화면 취소와 동일).
+    변경 이유: AI 정리 결과를 쓰지 않기로 했을 때 이슈 생성 없이 폐기할 수 있어야 함(대장님 제보 2026-12-02). 확인 대화상자는 오 클릭 방지(대장님 요청 2026-12-02).
+    영향 범위: 상단 바에 secondary 버튼 1개와 확인 대화상자 추가. "수정"·이슈 생성 동작은 무변경.
+    */
    var body: some View {
      ScrollView {
        VStack(alignment: .leading, spacing: 18) {
@@ -14,6 +21,7 @@ struct LinearCreateView: View {
            Label("수정", systemImage: "chevron.left")
            }
          Spacer()
+         Button("취소") { confirmingCancel = true }
           }
          Text("Linear 이슈 생성").font(.title2.bold())
          Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 14) {
@@ -87,6 +95,14 @@ struct LinearCreateView: View {
           }
          .padding(20)
         }
+      .confirmationDialog(
+        "draft를 폐기할까요?", isPresented: $confirmingCancel, titleVisibility: .visible
+       ) {
+        Button("폐기", role: .destructive) { Task { await state.reset() } }
+        Button("아니오", role: .cancel) {}
+       } message: {
+        Text("AI 정리 결과와 선택한 메시지가 버려지고 채팅방 선택으로 돌아갑니다. 되돌릴 수 없습니다.")
+       }
       }
 
    private var teamBinding: Binding<String> {

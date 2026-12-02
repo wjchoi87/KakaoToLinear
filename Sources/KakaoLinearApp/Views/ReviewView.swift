@@ -3,7 +3,14 @@ import SwiftUI
 
 struct ReviewView: View {
   @ObservedObject var state: AppState
+  @State private var confirmingCancel = false
 
+  /*
+   변경 전 정책: AI 검토 화면에는 원문 보기/재정리/확정만 있어 draft를 버리고 흐름을 끝내는 경로가 없었다(창 닫기뿐).
+   변경 후 정책: "취소" → 확인 대화상자(폐기/아니오) → 폐기 시 draft·원문·선택 메시지를 비우고 채팅방 선택으로 돌아간다(AppState.reset, 완료 화면 "새 이슈 만들기"와 동일).
+   변경 이유: AI 정리 결과를 쓰지 않기로 했을 때 이슈 생성 없이 폐기할 수 있어야 함(대장님 제보 2026-12-02). 확인 대화상자는 오 클릭 방지(대장님 요청 2026-12-02).
+   영향 범위: Review 화면에 secondary 버튼 1개와 확인 대화상자 추가. reset 동작과 다른 화면 흐름은 무변경. Linear 생성 화면에도 같은 취소 추가.
+   */
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 16) {
@@ -72,6 +79,7 @@ struct ReviewView: View {
               .textFieldStyle(.roundedBorder)
             HStack {
               Button("원문 보기") { state.showingSource = true }
+              Button("취소") { confirmingCancel = true }
               Spacer()
               Button("재정리") { Task { await state.revise() } }
                 .disabled(
@@ -84,6 +92,14 @@ struct ReviewView: View {
         }
       }
       .padding(20)
+    }
+    .confirmationDialog(
+      "draft를 폐기할까요?", isPresented: $confirmingCancel, titleVisibility: .visible
+    ) {
+      Button("폐기", role: .destructive) { Task { await state.reset() } }
+      Button("아니오", role: .cancel) {}
+    } message: {
+      Text("AI 정리 결과와 선택한 메시지가 버려지고 채팅방 선택으로 돌아갑니다. 되돌릴 수 없습니다.")
     }
   }
 
