@@ -295,19 +295,42 @@ public struct OpenAICompatibleProvider: AIProvider {
     return content
   }
 
+  /*
+   변경 전 정책 - chat/completions 요청 1회를 120초(idle)에서 끊고, URLError를 그대로 던져
+     CLI `--json` 오류가 code "unknown"·exit 1·영문 "The request timed out."으로 나갔다.
+   변경 후 정책 - 요청 제한을 Claude provider와 같은 600초로 두고, 네트워크 오류는 aiProvider(exit 30,
+     code "ai_provider")로 감싸 원인과 다음 행동을 한국어로 알린다. 취소는 그대로 전달한다.
+   변경 이유 - 비스트리밍 요청은 모델이 다 만들 때까지 응답 바이트가 없어, 이미지가 있는 대화의 PASS 1 분석이
+     정상 진행 중에 120초 제한으로 실패했다(2026-12-02 대장님 제보).
+   영향 범위 - OpenAI-compatible 계열 provider(Alibaba Token Plan, LiteLLM, OpenAI-compatible, OpenCode Free)의
+     analyze/compose/revise 호출. 멈춘 서버는 여전히 600초 뒤 실패한다.
+   */
+  static let requestTimeout: TimeInterval = 600
+
   private func send(
     endpoint: URL,
     body: Request
   ) async throws -> (Data, URLResponse) {
     var request = URLRequest(url: endpoint)
     request.httpMethod = "POST"
-    request.timeoutInterval = 120
+    request.timeoutInterval = Self.requestTimeout
     request.setValue("application/json", forHTTPHeaderField: "Content-Type")
     if let apiKey, !apiKey.isEmpty {
       request.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
     }
     request.httpBody = try JSONEncoder().encode(body)
-    return try await session.data(for: request)
+    do {
+      return try await session.data(for: request)
+    } catch let error as URLError where error.code == .timedOut {
+      throw KakaoLinearError.aiProvider(
+        "AI 응답 시간이 초과되었습니다(\(Int(request.timeoutInterval))초). 선택한 메시지·이미지를 줄이거나 다른 model로 다시 시도해주세요."
+      )
+    } catch let error as URLError where error.code == .cancelled {
+      throw CancellationError()
+    } catch let error as URLError {
+      throw KakaoLinearError.aiProvider(
+        "AI provider에 연결하지 못했습니다: \(error.localizedDescription)")
+    }
   }
 
   private func keyedSystem(_ policy: String, agentsInstructions: String?) -> String {

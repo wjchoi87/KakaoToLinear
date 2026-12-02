@@ -392,6 +392,25 @@ struct WorkflowTests {
     #expect(evidence.attachmentInsights.first?.observations == ["스크린샷에 빨간 박스"])
   }
 
+  @Test("AI HTTP timeout은 unknown이 아니라 ai_provider 오류로 나간다")
+  func openAICompatibleTimeoutIsAIProviderError() async throws {
+    MockURLProtocol.handler = { _ in throw URLError(.timedOut) }
+    let provider = OpenAICompatibleProvider(
+      configuration: .init(baseURL: "https://mock.test/v1", model: "mock-model"),
+      apiKey: "test",
+      session: mockSession()
+    )
+    do {
+      _ = try await provider.analyzeEvidence(source: sampleSource(), agentsInstructions: nil)
+      Issue.record("timeout이 성공으로 반환됨")
+    } catch let error as KakaoLinearError {
+      #expect(error.code == "ai_provider")
+      #expect(error.exitCode == 30)
+      #expect(error.localizedDescription.contains("시간이 초과"))
+    }
+    #expect(OpenAICompatibleProvider.requestTimeout == 600)
+  }
+
   @Test("OpenCode catalog는 UNKNOWN과 paid model을 fail-closed로 제외한다")
   func openCodeFreeCatalog() async throws {
     MockURLProtocol.handler = { request in
