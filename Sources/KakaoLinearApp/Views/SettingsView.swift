@@ -127,11 +127,11 @@ struct SettingsView: View {
       Section("업데이트") {
         Toggle("자동으로 업데이트 확인", isOn: $autoUpdate)
           .onChange(of: autoUpdate) { _, newValue in
-            (NSApp.delegate as? AppDelegate)?.updater.automaticallyChecksForUpdates = newValue
+            AppDelegate.shared?.updater.automaticallyChecksForUpdates = newValue
           }
         HStack {
           Button("지금 업데이트 확인…") {
-            (NSApp.delegate as? AppDelegate)?.checkForUpdates()
+            AppDelegate.shared?.checkForUpdates()
           }
           Spacer()
           if !updaterConfigured {
@@ -142,7 +142,7 @@ struct SettingsView: View {
         }
         // Sparkle은 Developer ID 서명된 앱에서만 업데이트를 확인/설치할 수 있다.
         // (ad-hoc 서명 배포에서는 버튼이 동작해도 업데이트를 받아들이지 않는다)
-        Text("자동 업데이트는 Developer ID로 서명된 버전에서 동작합니다. (현재 빌드는 ad-hoc 서명)")
+        Text("자동 업데이트는 Developer ID로 서명된 배포 버전에서 동작합니다.")
           .font(.caption)
           .foregroundStyle(.secondary)
       }
@@ -161,13 +161,13 @@ struct SettingsView: View {
   }
 
   private var updaterConfigured: Bool {
-    (NSApp.delegate as? AppDelegate)?.isUpdateConfigured ?? false
+    AppDelegate.shared?.isUpdateConfigured ?? false
   }
 
   private func load() async {
     do {
       let config = try await runtime.configuration.load()
-      autoUpdate = (NSApp.delegate as? AppDelegate)?.updater.automaticallyChecksForUpdates ?? false
+      autoUpdate = AppDelegate.shared?.updater.automaticallyChecksForUpdates ?? false
       aiProvider = config.ai.provider
       aiBaseURL = config.ai.baseURL
       aiModel = config.ai.model

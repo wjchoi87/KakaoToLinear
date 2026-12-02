@@ -8,6 +8,8 @@
 	<string>KakaoToLinear</string>
 	<key>CFBundleExecutable</key>
 	<string>KakaoToLinearApp</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.kakaotolinear.app</string>
 	<key>CFBundleInfoDictionaryVersion</key>

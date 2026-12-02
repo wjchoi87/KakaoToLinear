@@ -22,6 +22,15 @@ struct KakaoToLinearApp: App {
 
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
+  /*
+   변경 전 정책 - 메뉴·설정 화면이 `NSApp.delegate as? AppDelegate`로 이 객체를 찾았다.
+   변경 후 정책 - SwiftUI가 만든 이 인스턴스를 init에서 `AppDelegate.shared`에 걸어 두고 그걸 쓴다.
+   변경 이유 - @NSApplicationDelegateAdaptor를 쓰면 NSApp.delegate는 SwiftUI.AppDelegate라 캐스트가 항상 nil이었다
+     (2026-12-02 실측). 그래서 설정의 업데이트 섹션이 "구성되지 않음"으로 보이고 업데이트 확인·메뉴 새 이슈가 무시됐다.
+   영향 범위 - 메뉴바 "새 Linear 이슈…"·"업데이트 확인…", 설정 화면의 업데이트 섹션.
+   */
+  private(set) static weak var shared: AppDelegate?
+
   private var hotKey: GlobalHotKey?
   private var makerWindow: NSWindow?
   // Sparkle 자동 업데이트. 실제 배포 구성(SUFeedURL/SUPublicEDKey)이 채워진 경우에만 시작한다.
@@ -54,16 +63,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     updaterController = SPUStandardUpdaterController(
       startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
     super.init()
+    Self.shared = self
   }
 
   func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
     false
   }
 
-  // 실배포 구성을 갖췄을 때만 Sparkle을 시작한다.
-  // 배포 전에는 SUFeedURL/SUPublicEDKey가 placeholder이므로 업데이터를 시작하지 않는다.
+  /*
+   변경 전 정책 - 업데이터를 start 하지 않은 채 checkForUpdatesInBackground()만 불렀다.
+   변경 후 정책 - 실배포 구성이면 startUpdater()로 Sparkle을 정식 시작한 뒤 백그라운드 확인을 한다.
+   변경 이유 - Sparkle은 start 전의 확인 요청과 자동 확인 일정을 처리하지 않아 업데이트가 뜨지 않았다.
+   영향 범위 - 실배포 구성(placeholder 아님)일 때 앱 시작 시 Sparkle 동작. 개발 빌드는 그대로 시작하지 않는다.
+   */
   private func startUpdaterIfConfigured() {
     guard isUpdateConfigured else { return }
+    updaterController.startUpdater()
     updaterController.updater.checkForUpdatesInBackground()
   }
 
@@ -161,11 +176,11 @@ private struct MenuBarContent: View {
   var body: some View {
     Button("새 Linear 이슈…") {
       NSApp.activate(ignoringOtherApps: true)
-      (NSApp.delegate as? AppDelegate)?.showMakerWindow()
+      AppDelegate.shared?.showMakerWindow()
     }
     .keyboardShortcut("l", modifiers: [.command, .option])
     Button("업데이트 확인…") {
-      (NSApp.delegate as? AppDelegate)?.checkForUpdates()
+      AppDelegate.shared?.checkForUpdates()
     }
     Divider()
     Button("설정…") {
@@ -186,7 +201,7 @@ private struct MenuBarContent: View {
       .keyboardShortcut("q")
     Color.clear.frame(width: 0, height: 0)
       .onReceive(NotificationCenter.default.publisher(for: .showKakaoToLinearMaker)) { _ in
-        (NSApp.delegate as? AppDelegate)?.showMakerWindow()
+        AppDelegate.shared?.showMakerWindow()
       }
   }
 }

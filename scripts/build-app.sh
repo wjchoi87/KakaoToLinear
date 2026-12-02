@@ -30,6 +30,8 @@ swift build -c release --product KakaoLinearApp
 mkdir -p "$contents_dir/MacOS" "$contents_dir/Frameworks" "$contents_dir/Resources/documents"
 cp "$project_dir/.build/release/KakaoLinearApp" "$contents_dir/MacOS/KakaoToLinearApp"
 cp "$project_dir/Resources/KakaoLinearApp-Info.plist" "$contents_dir/Info.plist"
+# 앱·Dock 아이콘 (Info.plist CFBundleIconFile=AppIcon). 다시 만들려면 swift scripts/make-icon.swift Resources/AppIcon.icns
+cp "$project_dir/Resources/AppIcon.icns" "$contents_dir/Resources/AppIcon.icns"
 # 기본 AI 사전지침: 설정 창의 AGENTS.md 기본값으로 쓰인다.
 if [[ -f "$project_dir/docs/ISSUE_GUIDELINES.md" ]]; then
   cp "$project_dir/docs/ISSUE_GUIDELINES.md" "$contents_dir/Resources/documents/ISSUE_GUIDELINES.md"
