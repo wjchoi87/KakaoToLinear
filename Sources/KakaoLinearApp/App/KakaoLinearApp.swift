@@ -35,6 +35,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   private var makerWindow: NSWindow?
   // Sparkle 자동 업데이트. 실제 배포 구성(SUFeedURL/SUPublicEDKey)이 채워진 경우에만 시작한다.
   private let updaterController: SPUStandardUpdaterController
+  // controller는 delegate를 weak로 잡으므로 여기서 붙들고 있는다.
+  private let updateRelaunchDelegate = UpdateRelaunchDelegate()
 
   /// UI(설정/메뉴바)에서 업데이트 확인을 트리거하기 위한 노출.
   var updater: SPUUpdater { updaterController.updater }
@@ -61,7 +63,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
   override init() {
     updaterController = SPUStandardUpdaterController(
-      startingUpdater: false, updaterDelegate: nil, userDriverDelegate: nil)
+      startingUpdater: false, updaterDelegate: updateRelaunchDelegate, userDriverDelegate: nil)
     super.init()
     Self.shared = self
   }
