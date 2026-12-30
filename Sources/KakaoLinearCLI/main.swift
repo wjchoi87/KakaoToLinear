@@ -58,7 +58,7 @@ struct KakaoLinearCommand {
     case "auth": try await runAuth(arguments: rest)
     case "issue": try await runIssue(arguments: rest)
     case "help", "--help", "-h": printHelp()
-    case "version", "--version": print("kakao-linear 0.5.6")
+    case "version", "--version": print("kakao-linear 0.5.7")
     default: throw KakaoLinearError.invalidInput("알 수 없는 command입니다: \(command)")
     }
   }
