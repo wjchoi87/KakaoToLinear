@@ -47,8 +47,13 @@ trap cleanup_stage EXIT
 ditto "$APP" "$stage/KakaoToLinear.app"
 ln -s /Applications "$stage/Applications"
 
+# 변경 전 정책 - UDZO(zlib)로 만들고 검사 없이 서명·공증으로 넘어갔다.
+# 변경 후 정책 - ULFO(LZFSE)로 만들고, hdiutil verify를 통과해야 서명·공증한다.
+# 변경 이유 - macOS 27.2.1의 hdiutil이 앱 내용에 따라 UDZO DMG를 손상된 채로 만들고도 성공(exit 0)을 돌려준다.
+# 영향 범위 - 배포 DMG의 압축 형식. ULFO는 macOS 10.11부터 열리며 앱의 최소 버전(14.0)보다 낮다.
 echo ">>> DMG 생성: $DMG"
-hdiutil create -volname "KakaoToLinear $VERSION" -srcfolder "$stage" -fs HFS+ -format UDZO -ov "$DMG"
+hdiutil create -volname "KakaoToLinear $VERSION" -srcfolder "$stage" -fs HFS+ -format ULFO -ov "$DMG"
+hdiutil verify -quiet "$DMG" || { echo "DMG가 손상된 채로 만들어졌습니다: $DMG" >&2; exit 1; }
 
 echo ">>> DMG 서명: $APP_DEVELOPER_ID"
 codesign --force --timestamp --sign "$APP_DEVELOPER_ID" "$DMG"
