@@ -107,6 +107,33 @@ struct KakaoLinearCoreTests {
       try Data(contentsOf: result.fileURL) == hexData("ffd8ffe04b41544f4b2d504b56322d54455354ffd9"))
   }
 
+  @Test("묶음 사진은 checksum 목록이 없어도 사진 수만큼 첨부를 만든다")
+  func albumWithoutChecksumList() {
+    let parser = AttachmentMetadataParser()
+    let urls = #""imageUrls":["https://example.com/a.jpg","https://example.com/b.png"]"#
+
+    let missing = parser.parse(
+      logId: 7, messageType: 27,
+      rawJSON: "{\(urls)," + #""mtl":["image/jpg","image/png"],"sl":[10,20]}"#)
+    #expect(missing.map(\.id) == ["att_7_0", "att_7_1"])
+    #expect(missing.allSatisfy { $0.kind == .image && $0.hash == nil && $0.fullAvailable })
+    #expect(missing.map(\.byteSize) == [10, 20])
+    #expect(missing[1].remoteURL?.absoluteString == "https://example.com/b.png")
+
+    let empty = parser.parse(
+      logId: 7, messageType: 27, rawJSON: "{\(urls)," + #""csl":["",""]}"#)
+    #expect(empty.count == 2 && empty.allSatisfy { $0.hash == nil })
+
+    let hashed = parser.parse(
+      logId: 7, messageType: 27, rawJSON: "{\(urls)," + #""csl":["aa","bb"]}"#)
+    #expect(hashed.map(\.hash) == ["aa", "bb"])
+
+    // 주소가 없어도 checksum이 있으면 로컬 캐시로 열 수 있으므로 첨부를 유지한다.
+    let localOnly = parser.parse(logId: 7, messageType: 27, rawJSON: #"{"csl":["aa"]}"#)
+    #expect(localOnly.count == 1 && localOnly.first?.fullAvailable == false)
+    #expect(parser.parse(logId: 7, messageType: 27, rawJSON: "{}").isEmpty)
+  }
+
   @Test("resolve 실패 메시지는 로컬/CDN 이유를 각각 담는다")
   func resolveFailureExplainsLocalAndCDN() async throws {
     let chatId: Int64 = 42

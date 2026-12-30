@@ -1,6 +1,12 @@
 import Foundation
 
 struct AttachmentMetadataParser {
+  /*
+   변경 전 정책 - 묶음 사진(type 27)의 장수를 checksum 목록(csl) 개수로만 셌다. csl이 없으면 첨부 0개로 처리했다.
+   변경 후 정책 - 사진 주소 목록(imageUrls)과 csl 중 많은 쪽을 장수로 쓴다. csl이 없는 사진은 hash 없이 만든다.
+   변경 이유 - csl 없이 오는 묶음 사진이 사진 없이 "사진 N장" 글자로만 표시됐다.
+   영향 범위 - csl이 없거나 imageUrls보다 짧은 묶음 사진. 메시지 목록·미리보기·AI context·Linear 첨부에 함께 적용된다.
+   */
   func parse(logId: Int64, messageType: Int64, rawJSON: String?) -> [KakaoAttachment] {
     guard let rawJSON,
       let data = rawJSON.data(using: .utf8),
@@ -15,7 +21,7 @@ struct AttachmentMetadataParser {
     case 18:
       return [single(logId: logId, kind: .file, object: object, index: 0)]
     case 27:
-      let count = array(object["csl"]).count
+      let count = max(array(object["imageUrls"]).count, array(object["csl"]).count)
       return (0..<count).map { album(logId: logId, object: object, index: $0) }
     default:
       return []
