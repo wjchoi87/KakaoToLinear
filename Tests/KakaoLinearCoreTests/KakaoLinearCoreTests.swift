@@ -269,6 +269,34 @@ struct KakaoLinearCoreTests {
   }
 }
 
+@Suite("AI model choices")
+struct AIModelChoicesTests {
+  private let catalog = [AIModelInfo(id: "a", name: "A"), AIModelInfo(id: "b", name: "B")]
+
+  @Test("저장된 model은 목록에 없어도 다른 model로 바꾸지 않는다")
+  func keepsConfiguredModel() {
+    let listed = AIModelChoices(configured: "b", catalog: catalog)
+    #expect(listed.selected == "b")
+    #expect(listed.options == catalog)
+
+    let unlisted = AIModelChoices(configured: "old", catalog: catalog)
+    #expect(unlisted.selected == "old")
+    #expect(unlisted.options.map(\.id) == ["old", "a", "b"])
+
+    let offline = AIModelChoices(configured: "old", catalog: [])
+    #expect(offline.selected == "old")
+    #expect(offline.options.map(\.id) == ["old"])
+  }
+
+  @Test("저장된 model이 비어 있으면 CLI 기본값을 유지하고, 없으면 목록의 첫 model을 고른다")
+  func emptyModel() {
+    let cli = [AIModelInfo(id: "", name: "CLI 기본 모델")] + catalog
+    #expect(AIModelChoices(configured: "", catalog: cli).selected == "")
+    #expect(AIModelChoices(configured: "", catalog: catalog).selected == "a")
+    #expect(AIModelChoices(configured: "", catalog: []).options.isEmpty)
+  }
+}
+
 @Suite("Error codes")
 struct ErrorCodeTests {
   @Test("오류는 기계가 읽는 code를 가진다 (Full Disk Access는 별도 code)")

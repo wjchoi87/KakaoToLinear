@@ -32,6 +32,7 @@ Room 선택 → Message 정리 → Draft 확정 → Linear 생성 → 결과
 - primary CTA: 정리
 - plain click single, Command-click additive toggle, Shift range, Command-Shift additive range, ⌘A
 - 선택 수를 footer 왼쪽에 고정
+- footer 아랫줄에 정리 모델 메뉴와 "정리"를 함께 둠. 메뉴에서 고른 model은 설정에 저장되고, 정리 중에는 바꿀 수 없음
 - 선택한 source만 AI로 전달된다는 privacy copy 표시
 
 ### Review
@@ -39,6 +40,7 @@ Room 선택 → Message 정리 → Draft 확정 → Linear 생성 → 결과
 - title/summary/requirements/acceptance/questions 직접 수정
 - manual edit는 다음 단계 전에 새 draft revision으로 저장
 - 재정리는 Source + CurrentDraft + Instruction만 전달
+- 재정리에 쓸 model을 Message Picker와 같은 메뉴로 표시·변경
 - attachment resolve failure는 전체 flow를 막지 않음
 - 취소(secondary): 확인 대화상자(폐기/아니오) 후 draft·원문·선택을 비우고 Room 선택으로 복귀 ("새 이슈"와 같은 reset)
 

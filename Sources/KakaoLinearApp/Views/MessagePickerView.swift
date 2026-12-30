@@ -187,20 +187,27 @@ struct MessagePickerView: View {
   // MARK: - 하단 푸터
 
   private var footer: some View {
-    HStack {
-      Text("\(state.selectedMessageIds.count)개 선택").foregroundStyle(.secondary)
-      Button("전체 선택") { state.selectAllVisible() }
-        .keyboardShortcut("a", modifiers: .command)
-      Button("전체 해제") { state.clearMessageSelection() }
-      // 최신화: 최신 대화를 다시 불러오고 스크롤을 맨 아래로 이동한다.
-      Button("최신 메세지") { scrollToLatest() }
-      Spacer()
-      Text("⌘클릭 추가 · ⇧클릭 범위 · 선택한 메시지만 AI 전송")
-        .font(.caption).foregroundStyle(.secondary)
-      Button("정리") { Task { await state.compose() } }
-        .buttonStyle(.borderedProminent)
-        .disabled(state.selectedMessageIds.isEmpty)
-        .keyboardShortcut(.defaultAction)
+    VStack(spacing: 12) {
+      HStack {
+        Text("\(state.selectedMessageIds.count)개 선택").foregroundStyle(.secondary)
+        Button("전체 선택") { state.selectAllVisible() }
+          .keyboardShortcut("a", modifiers: .command)
+        Button("전체 해제") { state.clearMessageSelection() }
+        // 최신화: 최신 대화를 다시 불러오고 스크롤을 맨 아래로 이동한다.
+        Button("최신 메세지") { scrollToLatest() }
+        Spacer()
+        Text("⌘클릭 추가 · ⇧클릭 범위 · 선택한 메시지만 AI 전송")
+          .font(.caption).foregroundStyle(.secondary)
+      }
+      HStack {
+        Text("정리 모델").foregroundStyle(.secondary)
+        AIModelMenu(state: state).frame(maxWidth: 320, alignment: .leading)
+        Spacer()
+        Button("정리") { Task { await state.compose() } }
+          .buttonStyle(.borderedProminent)
+          .disabled(state.selectedMessageIds.isEmpty)
+          .keyboardShortcut(.defaultAction)
+      }
     }
     .padding(16)
     .fixedSize(horizontal: false, vertical: true)

@@ -50,17 +50,10 @@ struct SettingsView: View {
         }
       }
       Section("AI Provider") {
-        Picker("Provider", selection: $aiProvider) {
+        Picker("Provider", selection: Binding(get: { aiProvider }, set: changeProvider)) {
           ForEach(AIProviderKind.allCases) { provider in
             Text(provider.displayName).tag(provider)
           }
-        }
-        .onChange(of: aiProvider) { _, provider in
-          aiModel = provider.suggestedModel
-          if !provider.suggestedBaseURL.isEmpty { aiBaseURL = provider.suggestedBaseURL }
-          aiKey = ""
-          aiKeySaved = aiKeyExists(for: provider)
-          Task { await loadModels() }
         }
         if availableModels.isEmpty {
           TextField("Model  ·  비우면 provider 기본값", text: $aiModel)
@@ -282,20 +275,42 @@ struct SettingsView: View {
     return (try? runtime.aiSecret(for: provider)) != nil
   }
 
+  /*
+   변경 전 정책 - aiProvider 값이 바뀔 때마다(onChange) model을 provider 기본값으로 되돌렸다. 설정을 열어 저장된 provider를
+     채울 때도 실행돼, 저장된 model 대신 기본 model이 보이고 그대로 저장하면 기본값으로 덮어썼다.
+   변경 후 정책 - 사용자가 Provider를 직접 바꿨을 때만 model·base URL·key 입력을 새 provider 기준으로 되돌린다.
+   변경 이유 - 저장한 model이 설정을 다시 열면 풀려 있어 model 변경이 적용되지 않는 것처럼 동작했다.
+   영향 범위 - 설정 화면을 열 때의 model·base URL 표시와 그 뒤의 저장값. Provider를 직접 바꾸는 동작은 기존과 같다.
+   */
+  private func changeProvider(_ provider: AIProviderKind) {
+    guard provider != aiProvider else { return }
+    aiProvider = provider
+    aiModel = provider.suggestedModel
+    availableModels = []
+    if !provider.suggestedBaseURL.isEmpty { aiBaseURL = provider.suggestedBaseURL }
+    aiKey = ""
+    aiKeySaved = aiKeyExists(for: provider)
+    Task { await loadModels() }
+  }
+
   private func loadModels() async {
+    let provider = aiProvider
     loadingModels = true
-    defer { loadingModels = false }
+    defer { if provider == aiProvider { loadingModels = false } }
     do {
-      availableModels = try await AIProviderCatalog().models(
-        provider: aiProvider,
+      let catalog = try await AIProviderCatalog().models(
+        provider: provider,
         baseURL: aiBaseURL,
-        apiKey: aiKey.isEmpty ? try runtime.aiSecret(for: aiProvider) : aiKey,
+        apiKey: aiKey.isEmpty ? try runtime.aiSecret(for: provider) : aiKey,
         configuredModel: aiModel
       )
-      if !availableModels.contains(where: { $0.id == aiModel }) {
-        aiModel = availableModels.first?.id ?? aiProvider.suggestedModel
-      }
+      // 불러오는 사이 provider를 바꿨으면 이전 provider의 목록은 버린다.
+      guard provider == aiProvider else { return }
+      let choices = AIModelChoices(configured: aiModel, catalog: catalog)
+      availableModels = choices.options
+      aiModel = choices.selected
     } catch {
+      guard provider == aiProvider else { return }
       availableModels = []
       message = error.localizedDescription
     }

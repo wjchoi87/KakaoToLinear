@@ -38,6 +38,11 @@ final class AppState: ObservableObject {
   @Published var errorMessage: String?
   @Published var showingSource = false
   @Published var showingSettings = false
+  /// 정리·재정리에 쓰일, 저장된 AI 설정. 화면 표시용이며 실행할 때는 저장된 설정을 다시 읽는다.
+  @Published private(set) var aiConfiguration: AppConfiguration.AI?
+  @Published private(set) var aiCatalog: [AIModelInfo] = []
+  @Published private(set) var isLoadingAICatalog = false
+  @Published private(set) var aiCatalogError: String?
 
   private let runtime = KakaoLinearRuntime()
   private let adapter: any KakaoArchiveAdapter
@@ -58,6 +63,7 @@ final class AppState: ObservableObject {
 
   func start() async {
     favoriteRoomIds = (try? await runtime.roomFavorites.load()) ?? []
+    Task { await refreshAIModel() }
     await refreshDoctor()
     if doctor?.fullDiskAccess == true { await loadRooms() }
   }
@@ -75,6 +81,58 @@ final class AppState: ObservableObject {
     let ai = try? await runtime.aiProvider()
     let linear = try? await runtime.linearClient()
     doctor = await DoctorService().run(adapter: adapter, aiProvider: ai, linearClient: linear)
+  }
+
+  /// 설정 저장 뒤 권한·AI 상태를 갱신한다. key만 바뀌어도 받을 수 있는 model이 달라지므로 목록을 다시 받는다.
+  func settingsSaved() {
+    Task { await refreshDoctor() }
+    Task { await refreshAIModel(reloadCatalog: true) }
+  }
+
+  /// 저장된 AI 설정을 다시 읽는다. model 목록은 provider·주소가 바뀌었거나 아직 없을 때, 또는 `reloadCatalog`일 때만 받는다.
+  func refreshAIModel(reloadCatalog: Bool = false) async {
+    guard let ai = try? await runtime.configuration.load().ai else { return }
+    let sameSource = ai.provider == aiConfiguration?.provider && ai.baseURL == aiConfiguration?.baseURL
+    aiConfiguration = ai
+    if !sameSource { aiCatalog = [] }
+    guard reloadCatalog || !sameSource || (aiCatalog.isEmpty && !isLoadingAICatalog) else { return }
+    isLoadingAICatalog = true
+    aiCatalogError = nil
+    let result: Result<[AIModelInfo], Error>
+    do {
+      result = .success(
+        try await AIProviderCatalog().models(
+          provider: ai.provider, baseURL: ai.baseURL,
+          apiKey: try runtime.aiSecret(for: ai.provider), configuredModel: ai.model))
+    } catch {
+      result = .failure(error)
+    }
+    // 받는 사이 provider·주소가 바뀌었으면 새 요청의 결과를 쓴다.
+    guard ai.provider == aiConfiguration?.provider, ai.baseURL == aiConfiguration?.baseURL else {
+      return
+    }
+    isLoadingAICatalog = false
+    switch result {
+    case .success(let models): aiCatalog = models
+    case .failure(let error): aiCatalogError = error.localizedDescription
+    }
+  }
+
+  /// 정리 화면에서 고른 model을 설정에 저장한다. 다음 정리·재정리와 설정 화면이 같은 값을 쓴다.
+  func selectAIModel(_ id: String) async {
+    do {
+      var config = try await runtime.configuration.load()
+      guard config.ai.provider == aiConfiguration?.provider else {
+        await refreshAIModel()
+        errorMessage = "AI Provider 설정이 바뀌어 모델 목록을 새로 불러왔습니다. 모델을 다시 선택해주세요."
+        return
+      }
+      config.ai.model = id
+      try await runtime.configuration.save(config)
+      aiConfiguration = config.ai
+    } catch {
+      errorMessage = error.localizedDescription
+    }
   }
 
   func loadRooms(query: String? = nil) async {
@@ -192,6 +250,7 @@ final class AppState: ObservableObject {
           ))
       let provider = try await self.runtime.aiProvider()
       let config = try await self.runtime.configuration.load()
+      self.aiConfiguration = config.ai
       let composer = IssueComposer(provider: provider, store: self.runtime.artifacts)
       self.evidence = try await composer.analyze(
         sourceId: source.id, agentsInstructions: config.linear.agentsMd)
@@ -216,6 +275,7 @@ final class AppState: ObservableObject {
         .persistManualEdits(draft)
       let provider = try await self.runtime.aiProvider()
       let config = try await self.runtime.configuration.load()
+      self.aiConfiguration = config.ai
       let composer = IssueComposer(provider: provider, store: self.runtime.artifacts)
       // 같은 source는 evidence cache를 재사용. "사진 다시 분석해"는 force로 다시 실행.
       self.evidence = try await composer.analyze(

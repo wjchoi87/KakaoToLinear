@@ -60,7 +60,7 @@ struct MakerRootView: View {
       SourceSheet(source: state.source)
     }
     .sheet(isPresented: $state.showingSettings) {
-      SettingsView(onSaved: { Task { await state.refreshDoctor() } })
+      SettingsView(onSaved: { state.settingsSaved() })
     }
   }
 }

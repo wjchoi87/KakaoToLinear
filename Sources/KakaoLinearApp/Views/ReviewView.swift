@@ -78,6 +78,11 @@ struct ReviewView: View {
             TextField("예: PC 범위는 제외하고 태블릿 완료 조건을 추가해", text: $state.revisionInstruction)
               .textFieldStyle(.roundedBorder)
             HStack {
+              Text("재정리 모델").foregroundStyle(.secondary)
+              AIModelMenu(state: state).frame(maxWidth: 320, alignment: .leading)
+              Spacer()
+            }
+            HStack {
               Button("원문 보기") { state.showingSource = true }
               Button("취소") { confirmingCancel = true }
               Spacer()

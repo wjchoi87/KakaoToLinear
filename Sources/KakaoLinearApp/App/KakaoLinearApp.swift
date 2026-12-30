@@ -15,7 +15,7 @@ struct KakaoToLinearApp: App {
     .menuBarExtraStyle(.menu)
 
     Settings {
-      SettingsView(onSaved: {})
+      SettingsView(onSaved: { state.settingsSaved() })
     }
   }
 }
@@ -118,6 +118,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
   func applicationDidBecomeActive(_ notification: Notification) {
     showMakerWindow()
     Task { await AppState.shared.refreshDoctor() }
+    // CLI에서 바꾼 model도 정리 화면에 반영한다.
+    Task { await AppState.shared.refreshAIModel() }
   }
 
   @objc private func reloadHotkey() {

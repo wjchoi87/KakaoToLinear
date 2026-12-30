@@ -24,6 +24,30 @@ public struct AIModelInfo: Codable, Equatable, Identifiable, Sendable {
   }
 }
 
+/*
+ 변경 전 정책 - 저장된 model이 provider 목록에 없으면 설정 화면이 말없이 목록의 첫 model로 바꿨다.
+ 변경 후 정책 - 저장된 model은 목록에 없어도 선택지 맨 앞에 넣어 유지한다. 저장된 model이 비어 있을 때만 목록의 첫 model을 고른다.
+ 변경 이유 - 사용자가 저장한 model이 설정 화면을 여는 것만으로 다른 model로 바뀌면 안 된다.
+ 영향 범위 - 설정 화면과 정리 화면의 model 선택지. CLI의 `ai models` 출력은 그대로다.
+ */
+public struct AIModelChoices: Equatable, Sendable {
+  public let selected: String
+  public let options: [AIModelInfo]
+
+  public init(configured: String, catalog: [AIModelInfo]) {
+    if catalog.contains(where: { $0.id == configured }) {
+      selected = configured
+      options = catalog
+    } else if configured.isEmpty {
+      selected = catalog.first?.id ?? ""
+      options = catalog
+    } else {
+      selected = configured
+      options = [AIModelInfo(id: configured, name: configured)] + catalog
+    }
+  }
+}
+
 public struct AIProviderCatalog: Sendable {
   private let session: URLSession
 
